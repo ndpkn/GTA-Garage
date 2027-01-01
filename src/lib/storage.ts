@@ -3,7 +3,7 @@ import type { GarageCar, Profile } from "../types";
 const PROFILE_KEY = "gta-garage-profile";
 const CARS_KEY = "gta-garage-cars";
 
-const DEFAULT_PROFILE: Profile = { name: "Денис", signedIn: false };
+const DEFAULT_PROFILE: Profile = { name: "Денис", signedIn: false, email: "" };
 
 const isProfile = (value: unknown): value is Profile => {
   if (typeof value !== "object" || value === null) return false;
@@ -16,7 +16,12 @@ export const loadProfile = (): Profile => {
   if (!raw) return DEFAULT_PROFILE;
   try {
     const parsed: unknown = JSON.parse(raw);
-    return isProfile(parsed) ? parsed : DEFAULT_PROFILE;
+    if (!isProfile(parsed)) return DEFAULT_PROFILE;
+    return {
+      name: parsed.name,
+      signedIn: parsed.signedIn,
+      email: typeof parsed.email === "string" ? parsed.email : "",
+    };
   } catch {
     return DEFAULT_PROFILE;
   }
@@ -39,4 +44,8 @@ export const loadCars = (): GarageCar[] => {
 
 export const saveCars = (cars: GarageCar[]): void => {
   localStorage.setItem(CARS_KEY, JSON.stringify(cars));
+};
+
+export const clearLocalGarage = (): void => {
+  localStorage.removeItem(CARS_KEY);
 };

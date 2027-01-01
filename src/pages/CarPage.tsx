@@ -36,9 +36,14 @@ const CarPage = () => {
 
   const [, saveAction] = useActionState(async () => {
     if (!draft) return false;
-    upsertCar(draft);
-    setSaved(true);
-    return true;
+    try {
+      await upsertCar(draft);
+      setSaved(true);
+      return true;
+    } catch {
+      setSaved(false);
+      return false;
+    }
   }, false);
 
   const update = <K extends keyof GarageCar>(field: K, value: GarageCar[K]) => {
@@ -53,7 +58,7 @@ const CarPage = () => {
       await savePhoto(draft.id, photo);
       const next = { ...draft, hasPhoto: true };
       setDraft(next);
-      upsertCar(next);
+      await upsertCar(next);
       setPhotoRevision((value) => value + 1);
       setPhotoError("");
     } catch {
@@ -63,11 +68,16 @@ const CarPage = () => {
 
   const clearPhoto = async () => {
     if (!draft) return;
-    await deletePhoto(draft.id);
-    const next = { ...draft, hasPhoto: false };
-    setDraft(next);
-    upsertCar(next);
-    setPhotoRevision((value) => value + 1);
+    try {
+      await deletePhoto(draft.id);
+      const next = { ...draft, hasPhoto: false };
+      setDraft(next);
+      await upsertCar(next);
+      setPhotoRevision((value) => value + 1);
+      setPhotoError("");
+    } catch {
+      setPhotoError("Не получилось убрать фото.");
+    }
   };
 
   if (!car || !draft || !view) {
@@ -163,7 +173,7 @@ const CarPage = () => {
       </section>
 
       <SubmitButton>Сохранить</SubmitButton>
-      {saved ? <p className="status">Сохранено в гараже этого устройства.</p> : null}
+      {saved ? <p className="status">Сохранено в гараже.</p> : null}
       <button className="ghost-btn" type="button" onClick={() => removeCar(car.id)}>
         Убрать из гаража
       </button>

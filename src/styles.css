@@ -368,3 +368,22 @@ h2 {
   margin: 0;
   line-height: 1.45;
 }
+
+.auth-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.sync-error {
+  margin-bottom: 12px;
+  color: var(--gold);
+}
+
+.text-btn {
+  border: 0;
+  padding: 0;
+  color: var(--cyan);
+  background: transparent;
+  font-weight: 800;
+}

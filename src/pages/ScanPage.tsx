@@ -52,17 +52,21 @@ const ScanPage = () => {
 
   const addVehicle = async (vehicle: Vehicle) => {
     const car = createGarageCar(vehicle);
-    if (file) {
-      try {
-        const photo = await compressImage(file);
-        await savePhoto(car.id, photo);
-        car.hasPhoto = true;
-      } catch {
-        car.hasPhoto = false;
+    try {
+      await upsertCar(car);
+      if (file) {
+        try {
+          const photo = await compressImage(file);
+          await savePhoto(car.id, photo);
+          await upsertCar({ ...car, hasPhoto: true });
+        } catch {
+          setStatus("Машина сохранена, но фото записать не получилось.");
+        }
       }
+      navigate(carHash(car.id));
+    } catch {
+      setStatus("Не получилось сохранить машину. Проверьте сеть и попробуйте ещё раз.");
     }
-    upsertCar(car);
-    navigate(carHash(car.id));
   };
 
   const manual = deferredQuery.trim() ? searchVehicles(deferredQuery).slice(0, 8) : [];

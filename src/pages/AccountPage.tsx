@@ -1,52 +1,137 @@
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { useGarage } from "../app/garage-context";
 import { Field } from "../components/Field";
 import { SubmitButton } from "../components/SubmitButton";
-import type { Profile } from "../types";
 
 const AccountPage = () => {
-  const { profile, cars, setProfile } = useGarage();
+  const { profile, cars, apiAvailable, register, login, logout, saveName } = useGarage();
+  const [mode, setMode] = useState<"login" | "register">("login");
+  const [formError, setFormError] = useState("");
 
-  const [, saveAction] = useActionState(async (_previous: Profile, formData: FormData) => {
-    const name = String(formData.get("name") ?? "").trim() || "Денис";
-    const next = { name, signedIn: true };
-    setProfile(next);
-    return next;
-  }, profile);
+  const [, saveNameAction] = useActionState(async (_previous: string, formData: FormData) => {
+    try {
+      await saveName(String(formData.get("name") ?? ""));
+      setFormError("");
+      return "";
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Не получилось сохранить имя.";
+      setFormError(message);
+      return message;
+    }
+  }, "");
+
+  const [, authAction] = useActionState(async (_previous: string, formData: FormData) => {
+    const email = String(formData.get("email") ?? "");
+    const password = String(formData.get("password") ?? "");
+    const name = String(formData.get("name") ?? "");
+    try {
+      if (mode === "register") await register(email, password, name);
+      else await login(email, password);
+      setFormError("");
+      return "";
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Не получилось войти.";
+      setFormError(message);
+      return message;
+    }
+  }, "");
+
+  const [, localAction] = useActionState(async (_previous: string, formData: FormData) => {
+    try {
+      await saveName(String(formData.get("name") ?? ""));
+      setFormError("");
+      return "";
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Не получилось сохранить имя.";
+      setFormError(message);
+      return message;
+    }
+  }, "");
 
   return (
     <section className="stack">
       <div className="hero-card">
         <p className="eyebrow">Профиль</p>
-        <h2>{profile.signedIn ? profile.name : "Вход на этом устройстве"}</h2>
-        <p>В гараже сейчас {cars.length} машин. Данные хранятся в браузере этого телефона.</p>
+        <h2>{profile.signedIn ? profile.name : apiAvailable ? "Вход в гараж" : "Вход на этом устройстве"}</h2>
+        <p>
+          В гараже сейчас {cars.length} машин.{" "}
+          {profile.signedIn && profile.email
+            ? `Аккаунт ${profile.email}. Гараж и фото синхронизируются после входа.`
+            : apiAvailable
+              ? "Зарегистрируйтесь или войдите, чтобы гараж открывался на другом телефоне."
+              : "Сервер сейчас недоступен, поэтому гараж хранится в браузере этого телефона."}
+        </p>
       </div>
 
-      <form className="stack" action={saveAction}>
-        <Field label="Имя">
-          <input name="name" defaultValue={profile.name || "Денис"} />
-        </Field>
-        <SubmitButton>{profile.signedIn ? "Сохранить имя" : "Войти"}</SubmitButton>
-      </form>
+      {profile.signedIn ? (
+        <form className="stack" action={saveNameAction}>
+          <Field label="Имя">
+            <input name="name" defaultValue={profile.name} />
+          </Field>
+          <SubmitButton>Сохранить имя</SubmitButton>
+        </form>
+      ) : null}
 
       {profile.signedIn ? (
-        <button
-          className="ghost-btn"
-          type="button"
-          onClick={() => setProfile({ ...profile, signedIn: false })}
-        >
+        <button className="ghost-btn" type="button" onClick={() => logout().catch((error: unknown) => {
+          setFormError(error instanceof Error ? error.message : "Не получилось выйти.");
+        })}>
           Выйти
         </button>
       ) : null}
 
-      <aside className="warn-card">
-        <h3>Синхронизация между устройствами пока недоступна</h3>
-        <p>
-          В репозитории нет сервера аккаунтов, а правки бэкенда в этой задаче запрещены. Поэтому вход
-          работает только локально: гараж не переедет на другой телефон, пока не появится сервер
-          синхронизации.
-        </p>
-      </aside>
+      {!profile.signedIn && apiAvailable ? (
+        <>
+          <div className="auth-switch">
+            <button
+              className={mode === "login" ? "primary-btn" : "ghost-btn"}
+              type="button"
+              onClick={() => setMode("login")}
+            >
+              Вход
+            </button>
+            <button
+              className={mode === "register" ? "primary-btn" : "ghost-btn"}
+              type="button"
+              onClick={() => setMode("register")}
+            >
+              Регистрация
+            </button>
+          </div>
+
+          <form className="stack" action={authAction}>
+            {mode === "register" ? (
+              <Field label="Имя">
+                <input name="name" autoComplete="name" defaultValue="" />
+              </Field>
+            ) : null}
+            <Field label="Email">
+              <input name="email" type="email" autoComplete="email" required />
+            </Field>
+            <Field label="Пароль">
+              <input
+                name="password"
+                type="password"
+                autoComplete={mode === "register" ? "new-password" : "current-password"}
+                minLength={8}
+                required
+              />
+            </Field>
+            <SubmitButton>{mode === "register" ? "Создать аккаунт" : "Войти"}</SubmitButton>
+          </form>
+        </>
+      ) : null}
+
+      {!profile.signedIn && !apiAvailable ? (
+        <form className="stack" action={localAction}>
+          <Field label="Имя">
+            <input name="name" defaultValue={profile.name || "Денис"} />
+          </Field>
+          <SubmitButton>Войти</SubmitButton>
+        </form>
+      ) : null}
+
+      {formError ? <p className="status">{formError}</p> : null}
 
       <aside className="hint">
         Каталог: GTA 6 Wiki, GTA Wiki, GTA Atlas (CC BY-SA 4.0), Timesaver.gg (CC BY 4.0) и таблица

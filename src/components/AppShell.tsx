@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useGarage } from "../app/garage-context";
 import { documentTitle, routeTitle } from "../app/hash-route";
 import type { Profile, Route } from "../types";
 
@@ -10,6 +11,7 @@ type AppShellProps = {
 
 export const AppShell = ({ route, profile, children }: AppShellProps) => {
   const garageActive = route.name === "garage" || route.name === "car";
+  const { ready, syncError, clearSyncError } = useGarage();
 
   return (
     <div className="app-shell">
@@ -24,7 +26,16 @@ export const AppShell = ({ route, profile, children }: AppShellProps) => {
         </a>
       </header>
 
-      <main className="screen">{children}</main>
+      {syncError ? (
+        <p className="status sync-error" role="alert">
+          {syncError}{" "}
+          <button className="text-btn" type="button" onClick={clearSyncError}>
+            Скрыть
+          </button>
+        </p>
+      ) : null}
+
+      <main className="screen">{ready ? children : <p className="empty">Загружаю гараж…</p>}</main>
 
       <nav className="tabbar" aria-label="Основное меню">
         <a className={garageActive ? "active" : ""} href="#/">

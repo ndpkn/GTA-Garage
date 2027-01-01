@@ -70,9 +70,12 @@ await page.getByText("Пикап Джейсона").waitFor();
 await page.getByText("Розовая Cheetah").waitFor();
 
 await page.getByRole("link", { name: "Профиль" }).click();
-await page.getByText("Синхронизация между устройствами пока недоступна").waitFor();
+await page.getByRole("heading", { name: "Вход в гараж" }).waitFor();
+await page.getByLabel("Email").fill("e2e@example.com");
+await page.getByLabel("Пароль").fill("password1");
+await page.getByRole("button", { name: "Регистрация" }).click();
 await page.getByLabel("Имя").fill("Денис");
-await page.getByRole("button", { name: "Войти" }).click();
+await page.getByRole("button", { name: "Создать аккаунт" }).click();
 await page.getByText("Денис").first().waitFor();
 await page.screenshot({ path: `${out}/05-profile.png`, fullPage: true });
 

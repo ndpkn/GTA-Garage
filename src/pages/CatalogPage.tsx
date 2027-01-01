@@ -25,8 +25,9 @@ const CatalogPage = () => {
 
   const addVehicle = (vehicle: Vehicle) => {
     const car = createGarageCar(vehicle);
-    upsertCar(car);
-    navigate(carHash(car.id));
+    upsertCar(car)
+      .then(() => navigate(carHash(car.id)))
+      .catch(() => {});
   };
 
   return (

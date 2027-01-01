@@ -76,6 +76,7 @@ export type GarageCarDraft = Omit<GarageCar, "id" | "addedAt">;
 export type Profile = {
   name: string;
   signedIn: boolean;
+  email: string;
 };
 
 export type TextMatch = {
