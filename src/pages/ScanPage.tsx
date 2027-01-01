@@ -1,24 +1,40 @@
-import { useState } from "react";
-import { matchFromText, prefillFromVehicle, searchVehicles } from "../lib/catalog.js";
-import { readScreenText } from "../lib/ocr.js";
+import { useDeferredValue, useEffect, useState } from "react";
+import { carHash, navigate } from "../app/hash-route";
+import { useGarage } from "../app/garage-context";
+import { Field } from "../components/Field";
+import { TownStatus } from "../components/TownStatus";
+import { VehicleList } from "../components/VehicleList";
+import { useObjectUrl } from "../hooks/useObjectUrl";
+import { matchFromText, searchVehicles } from "../lib/catalog";
+import { compressImage } from "../lib/compress-image";
+import { createGarageCar } from "../lib/garage";
+import { preloadOcr, readScreenText } from "../lib/ocr";
+import { savePhoto } from "../lib/photos";
+import type { TextMatch, Vehicle } from "../types";
 
-export default function ScanPage({ onSave }) {
-  const [preview, setPreview] = useState("");
+const ScanPage = () => {
+  const { upsertCar } = useGarage();
+  const [file, setFile] = useState<File | null>(null);
+  const preview = useObjectUrl(file);
   const [status, setStatus] = useState("Снимите экран так, чтобы было видно название машины.");
   const [ocrText, setOcrText] = useState("");
-  const [matches, setMatches] = useState([]);
+  const [matches, setMatches] = useState<TextMatch[]>([]);
   const [query, setQuery] = useState("");
+  const deferredQuery = useDeferredValue(query);
   const [busy, setBusy] = useState(false);
 
-  async function handleFile(file) {
-    if (!file) return;
-    const url = URL.createObjectURL(file);
-    setPreview(url);
+  useEffect(() => {
+    preloadOcr().catch(() => {});
+  }, []);
+
+  const handleFile = async (nextFile: File | undefined) => {
+    if (!nextFile) return;
+    setFile(nextFile);
     setBusy(true);
     setStatus("Читаю текст с фотографии…");
     setMatches([]);
     try {
-      const text = await readScreenText(file);
+      const text = await readScreenText(nextFile);
       setOcrText(text);
       const found = matchFromText(text);
       setMatches(found);
@@ -32,19 +48,24 @@ export default function ScanPage({ onSave }) {
     } finally {
       setBusy(false);
     }
-  }
+  };
 
-  function addVehicle(vehicle) {
-    const car = {
-      id: crypto.randomUUID(),
-      ...prefillFromVehicle(vehicle),
-      addedAt: new Date().toISOString(),
-    };
-    onSave(car);
-    window.location.hash = `#/car/${encodeURIComponent(car.id)}`;
-  }
+  const addVehicle = async (vehicle: Vehicle) => {
+    const car = createGarageCar(vehicle);
+    if (file) {
+      try {
+        const photo = await compressImage(file);
+        await savePhoto(car.id, photo);
+        car.hasPhoto = true;
+      } catch {
+        car.hasPhoto = false;
+      }
+    }
+    upsertCar(car);
+    navigate(carHash(car.id));
+  };
 
-  const manual = query.trim() ? searchVehicles(query).slice(0, 8) : [];
+  const manual = deferredQuery.trim() ? searchVehicles(deferredQuery).slice(0, 8) : [];
 
   return (
     <section className="stack">
@@ -77,38 +98,26 @@ export default function ScanPage({ onSave }) {
         </details>
       ) : null}
 
+      <TownStatus />
+
       {matches.length > 0 && (
-        <MatchList title="Совпадения по фото" items={matches.map((item) => item.vehicle)} onPick={addVehicle} />
+        <VehicleList
+          title="Совпадения по фото"
+          vehicles={matches.map((item) => item.vehicle)}
+          onPick={addVehicle}
+        />
       )}
 
-      <label className="field">
-        <span>Если фото не помогло, найдите модель</span>
+      <Field label="Если фото не помогло, найдите модель">
         <input
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           placeholder="Например, Cheetah или Ganado"
         />
-      </label>
-      {manual.length > 0 && <MatchList title="Поиск по каталогу" items={manual} onPick={addVehicle} />}
+      </Field>
+      {manual.length > 0 && <VehicleList title="Поиск по каталогу" vehicles={manual} onPick={addVehicle} />}
     </section>
   );
-}
+};
 
-function MatchList({ title, items, onPick }) {
-  return (
-    <div className="stack">
-      <h3>{title}</h3>
-      <ul className="car-list">
-        {items.map((vehicle) => (
-          <li key={vehicle.id}>
-            <button className="car-card" type="button" onClick={() => onPick(vehicle)}>
-              <span className="car-class">{vehicle.classRu}</span>
-              <strong>{vehicle.name}</strong>
-              <span>{vehicle.manufacturer || "производитель не сверен"}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
+export default ScanPage;

@@ -1,23 +1,41 @@
-import catalog from "../data/vehicles.json";
+import catalogJson from "../data/vehicles.json";
+import type { CatalogDocument, GarageCarDraft, TextMatch, Vehicle } from "../types";
 
-export const vehicles = catalog.vehicles;
-export const catalogMeta = catalog;
+const catalog = catalogJson as CatalogDocument;
 
-export function getVehicle(id) {
+export const vehicles: Vehicle[] = catalog.vehicles;
+export const catalogMeta: CatalogDocument = catalog;
+
+export const getVehicle = (id: string): Vehicle | null => {
   return vehicles.find((vehicle) => vehicle.id === id) ?? null;
-}
+};
 
-export function searchVehicles(query) {
+const normalize = (value: unknown): string => {
+  return String(value || "")
+    .toLowerCase()
+    .replace(/ü/g, "u")
+    .replace(/ё/g, "е")
+    .replace(/[^a-z0-9а-я]+/gi, " ")
+    .trim();
+};
+
+const haystack = (vehicle: Vehicle): string => {
+  return normalize(
+    [vehicle.name, vehicle.model, vehicle.manufacturer, vehicle.classRu, ...(vehicle.aliases || [])].join(" "),
+  );
+};
+
+export const searchVehicles = (query: string): Vehicle[] => {
   const needle = normalize(query);
   if (!needle) return vehicles;
   return vehicles.filter((vehicle) => haystack(vehicle).includes(needle));
-}
+};
 
-export function matchFromText(text) {
+export const matchFromText = (text: string): TextMatch[] => {
   const normalized = normalize(text);
   if (!normalized) return [];
 
-  const scored = [];
+  const scored: TextMatch[] = [];
   for (const vehicle of vehicles) {
     let score = 0;
     let matched = "";
@@ -44,9 +62,9 @@ export function matchFromText(text) {
 
   scored.sort((a, b) => b.score - a.score || a.vehicle.name.localeCompare(b.vehicle.name));
   return scored.slice(0, 8);
-}
+};
 
-export function prefillFromVehicle(vehicle) {
+export const prefillFromVehicle = (vehicle: Vehicle): GarageCarDraft => {
   return {
     catalogId: vehicle.id,
     name: vehicle.name,
@@ -66,18 +84,6 @@ export function prefillFromVehicle(vehicle) {
     tracker: vehicle.tracker,
     sellValue: vehicle.sellValue,
     registerCost: vehicle.registerCost,
+    hasPhoto: false,
   };
-}
-
-function haystack(vehicle) {
-  return normalize([vehicle.name, vehicle.model, vehicle.manufacturer, vehicle.classRu, ...(vehicle.aliases || [])].join(" "));
-}
-
-function normalize(value) {
-  return String(value || "")
-    .toLowerCase()
-    .replace(/ü/g, "u")
-    .replace(/ё/g, "е")
-    .replace(/[^a-z0-9а-я]+/gi, " ")
-    .trim();
-}
+};

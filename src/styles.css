@@ -44,7 +44,7 @@ a {
   min-height: 100dvh;
   max-width: 480px;
   margin: 0 auto;
-  padding: 18px 16px 148px;
+  padding: calc(18px + env(safe-area-inset-top)) 16px calc(148px + env(safe-area-inset-bottom));
 }
 
 .topbar {
@@ -173,18 +173,83 @@ h2 {
 }
 
 .car-card {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  padding: 14px;
+  display: grid;
+  grid-template-columns: 112px 1fr;
+  align-items: stretch;
+  gap: 12px;
+  padding: 10px;
   color: inherit;
   text-align: left;
   background-clip: padding-box;
 }
 
+.car-thumb {
+  display: grid;
+  place-items: center;
+  min-height: 76px;
+  overflow: hidden;
+  border-radius: 16px;
+  background: #07040a;
+}
+
+.car-thumb img {
+  width: 100%;
+  height: 76px;
+  object-fit: cover;
+}
+
+.car-thumb-fallback,
+.car-hero-fallback {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-align: center;
+  padding: 8px;
+}
+
+.car-card-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+}
+
 .car-card strong {
   font-size: 18px;
+}
+
+.card-credits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 6px 4px 0;
+  font-size: 12px;
+}
+
+.card-credits a {
+  color: var(--cyan);
+}
+
+.car-hero img {
+  width: 100%;
+  height: 180px;
+  object-fit: cover;
+  border-radius: 16px;
+  margin-bottom: 12px;
+  background: #07040a;
+}
+
+.car-hero-fallback {
+  min-height: 120px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 12px;
+  border-radius: 16px;
+  background: #07040a;
 }
 
 .car-class {
@@ -269,7 +334,7 @@ h2 {
 .tabbar {
   position: fixed;
   left: 50%;
-  bottom: 12px;
+  bottom: calc(12px + env(safe-area-inset-bottom));
   transform: translateX(-50%);
   width: min(448px, calc(100% - 24px));
   display: grid;
