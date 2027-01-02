@@ -1,0 +1,22 @@
+import {
+  __commonJS
+} from "./chunk-BJ7B4R26.js";
+
+// browser-external:path
+var require_path = __commonJS({
+  "browser-external:path"(exports, module) {
+    module.exports = Object.create(new Proxy({}, {
+      get(_, key) {
+        if (key !== "__esModule" && key !== "__proto__" && key !== "constructor" && key !== "splice") {
+          const path = "path";
+          console.warn(`Module "${path}" has been externalized for browser compatibility. Cannot access "${path}.${key}" in client code. See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.`);
+        }
+      }
+    }));
+  }
+});
+
+export {
+  require_path
+};
+//# sourceMappingURL=chunk-RUWZP6V6.js.map

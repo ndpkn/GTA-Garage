@@ -1,0 +1,106 @@
+{
+  "hash": "9b23c7dc",
+  "configHash": "aa86911e",
+  "lockfileHash": "82c87b6e",
+  "browserHash": "2e0005ff",
+  "optimized": {
+    "react/jsx-dev-runtime": {
+      "src": "../../node_modules/react/jsx-dev-runtime.js",
+      "file": "react_jsx-dev-runtime.js",
+      "fileHash": "aa3f0a33",
+      "needsInterop": true
+    },
+    "react": {
+      "src": "../../node_modules/react/index.js",
+      "file": "react.js",
+      "fileHash": "52ea8b88",
+      "needsInterop": true
+    },
+    "react-dom/client": {
+      "src": "../../node_modules/react-dom/client.js",
+      "file": "react-dom_client.js",
+      "fileHash": "db8c60ae",
+      "needsInterop": true
+    },
+    "react-dom": {
+      "src": "../../node_modules/react-dom/index.js",
+      "file": "react-dom.js",
+      "fileHash": "b8811216",
+      "needsInterop": true
+    },
+    "tesseract.js": {
+      "src": "../../node_modules/tesseract.js/src/index.js",
+      "file": "tesseract__js.js",
+      "fileHash": "bbac13d5",
+      "needsInterop": true
+    },
+    "@electric-sql/pglite": {
+      "src": "../../node_modules/@electric-sql/pglite/dist/index.js",
+      "file": "@electric-sql_pglite.js",
+      "fileHash": "bf5dccc6",
+      "needsInterop": false
+    },
+    "pg": {
+      "src": "../../node_modules/pg/esm/index.mjs",
+      "file": "pg.js",
+      "fileHash": "31ad10f9",
+      "needsInterop": false
+    }
+  },
+  "chunks": {
+    "memfs2opfs-XVY6KKVX": {
+      "file": "memfs2opfs-XVY6KKVX.js"
+    },
+    "util-I3RTW67E": {
+      "file": "util-I3RTW67E.js"
+    },
+    "zlib-GTAZBQUO": {
+      "file": "zlib-GTAZBQUO.js"
+    },
+    "node_module-BHBDTERE": {
+      "file": "node_module-BHBDTERE.js"
+    },
+    "fs-YJIIE2KE": {
+      "file": "fs-YJIIE2KE.js"
+    },
+    "stream-Y7HURWYK": {
+      "file": "stream-Y7HURWYK.js"
+    },
+    "promises-DXRCOWEL": {
+      "file": "promises-DXRCOWEL.js"
+    },
+    "nodefs-GX2QQ3UG": {
+      "file": "nodefs-GX2QQ3UG.js"
+    },
+    "opfs-ahp-IA4D7JUW": {
+      "file": "opfs-ahp-IA4D7JUW.js"
+    },
+    "chunk-BBQVKDEA": {
+      "file": "chunk-BBQVKDEA.js"
+    },
+    "chunk-WBUZCUED": {
+      "file": "chunk-WBUZCUED.js"
+    },
+    "chunk-VCILWW7K": {
+      "file": "chunk-VCILWW7K.js"
+    },
+    "chunk-RUWZP6V6": {
+      "file": "chunk-RUWZP6V6.js"
+    },
+    "chunk-QRF73ZB5": {
+      "file": "chunk-QRF73ZB5.js"
+    },
+    "chunk-JA42P77J": {
+      "file": "chunk-JA42P77J.js"
+    },
+    "chunk-WK6PIYNY": {
+      "file": "chunk-WK6PIYNY.js"
+    },
+    "promises-SUXJYUDU": {
+      "file": "promises-SUXJYUDU.js"
+    },
+    "chunk-BJ7B4R26": {
+      "file": "chunk-BJ7B4R26.js"
+    }
+  }
+}
