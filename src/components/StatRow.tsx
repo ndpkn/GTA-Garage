@@ -14,7 +14,7 @@ export const StatRow = ({ label, field, text, money = false, suffix }: StatRowPr
   const resolved = hasText
     ? text
     : value == null
-      ? "нет в открытых источниках"
+      ? "-"
       : money
         ? `$${Number(value).toLocaleString("ru-RU")}`
         : `${value}${suffix ? ` ${suffix}` : ""}`;

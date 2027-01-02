@@ -1,4 +1,5 @@
-import { useState } from "react";
+import type { CatalogViewMode } from "../lib/catalog-ui";
+import { VehiclePhoto } from "./VehiclePhoto";
 
 type CarCardContent = {
   classRu: string;
@@ -6,11 +7,12 @@ type CarCardContent = {
   subtitle: string;
   imageSrc?: string | null;
   imageAlt: string;
+  layout?: CatalogViewMode;
 };
 
 type CarCardLinkProps = CarCardContent & {
   href: string;
-  onClick?: never;
+  onClick?: () => void;
 };
 
 type CarCardButtonProps = CarCardContent & {
@@ -26,20 +28,14 @@ export const CarCard = ({
   subtitle,
   imageSrc,
   imageAlt,
+  layout = "list",
   href,
   onClick,
 }: CarCardProps) => {
-  const [failed, setFailed] = useState(false);
-  const showImage = Boolean(imageSrc) && !failed;
-
   const content = (
     <>
       <span className="car-thumb">
-        {showImage ? (
-          <img src={imageSrc ?? ""} alt={imageAlt} onError={() => setFailed(true)} />
-        ) : (
-          <span className="car-thumb-fallback">{classRu}</span>
-        )}
+        <VehiclePhoto src={imageSrc} alt={imageAlt} />
       </span>
       <span className="car-card-body">
         <span className="car-class">{classRu}</span>
@@ -49,16 +45,18 @@ export const CarCard = ({
     </>
   );
 
+  const className = layout === "cards" ? "car-card car-card-grid" : "car-card";
+
   if (href) {
     return (
-      <a className="car-card" href={href}>
+      <a className={className} href={href} onClick={onClick}>
         {content}
       </a>
     );
   }
 
   return (
-    <button className="car-card" type="button" onClick={onClick}>
+    <button className={className} type="button" onClick={onClick}>
       {content}
     </button>
   );

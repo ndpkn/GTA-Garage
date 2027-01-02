@@ -1,6 +1,7 @@
 import { useDeferredValue, useEffect, useState } from "react";
 import { carHash, navigate } from "../app/hash-route";
 import { useGarage } from "../app/garage-context";
+import { useGtaTown } from "../app/gtatown-context";
 import { Field } from "../components/Field";
 import { TownStatus } from "../components/TownStatus";
 import { VehicleList } from "../components/VehicleList";
@@ -14,10 +15,10 @@ import type { TextMatch, Vehicle } from "../types";
 
 const ScanPage = () => {
   const { upsertCar } = useGarage();
+  const { byCatalogId } = useGtaTown();
   const [file, setFile] = useState<File | null>(null);
   const preview = useObjectUrl(file);
   const [status, setStatus] = useState("Снимите экран так, чтобы было видно название машины.");
-  const [ocrText, setOcrText] = useState("");
   const [matches, setMatches] = useState<TextMatch[]>([]);
   const [query, setQuery] = useState("");
   const deferredQuery = useDeferredValue(query);
@@ -35,7 +36,6 @@ const ScanPage = () => {
     setMatches([]);
     try {
       const text = await readScreenText(nextFile);
-      setOcrText(text);
       const found = matchFromText(text);
       setMatches(found);
       setStatus(
@@ -51,7 +51,7 @@ const ScanPage = () => {
   };
 
   const addVehicle = async (vehicle: Vehicle) => {
-    const car = createGarageCar(vehicle);
+    const car = createGarageCar(vehicle, byCatalogId[vehicle.id]);
     try {
       await upsertCar(car);
       if (file) {
@@ -95,12 +95,6 @@ const ScanPage = () => {
       <p className="status" role="status">
         {busy ? "Идёт распознавание…" : status}
       </p>
-      {ocrText ? (
-        <details className="ocr-box">
-          <summary>Распознанный текст</summary>
-          <pre>{ocrText}</pre>
-        </details>
-      ) : null}
 
       <TownStatus />
 

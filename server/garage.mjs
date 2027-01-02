@@ -173,27 +173,126 @@ export const carExists = async (userId, carId) => {
   return rows.length > 0;
 };
 
-export const savePhoto = async (userId, carId, jpeg) => {
+const PHOTO_ID_RE = /^[a-zA-Z0-9._:-]{1,80}$/;
+
+export const assertPhotoId = (id) => {
+  if (!PHOTO_ID_RE.test(id)) {
+    throw Object.assign(new Error("Некорректный идентификатор фото."), { status: 400 });
+  }
+};
+
+const jpegBuffer = (value) => {
+  return Buffer.isBuffer(value) ? value : Buffer.from(value);
+};
+
+const refreshHasPhoto = async (userId, carId) => {
+  const rows = await sql("select 1 from garage_photos where user_id = $1 and car_id = $2 limit 1", [userId, carId]);
+  await sql("update garage_cars set has_photo = $3 where user_id = $1 and id = $2", [userId, carId, rows.length > 0]);
+};
+
+const ensureCover = async (userId, carId) => {
+  const covers = await sql(
+    "select id from garage_photos where user_id = $1 and car_id = $2 and is_cover = true limit 1",
+    [userId, carId],
+  );
+  if (covers[0]) return;
+  const next = await sql(
+    "select id from garage_photos where user_id = $1 and car_id = $2 order by sort_order asc, updated_at asc limit 1",
+    [userId, carId],
+  );
+  if (!next[0]) return;
+  await sql("update garage_photos set is_cover = true where user_id = $1 and car_id = $2 and id = $3", [
+    userId,
+    carId,
+    next[0].id,
+  ]);
+};
+
+export const listPhotos = async (userId, carId) => {
+  const rows = await sql(
+    `select id, is_cover, sort_order
+     from garage_photos
+     where user_id = $1 and car_id = $2
+     order by is_cover desc, sort_order asc, updated_at asc`,
+    [userId, carId],
+  );
+  return rows.map((row) => ({
+    id: row.id,
+    cover: Boolean(row.is_cover),
+    sortOrder: Number(row.sort_order) || 0,
+  }));
+};
+
+export const addPhoto = async (userId, carId, jpeg, photoId) => {
   if (!(await carExists(userId, carId))) {
     throw Object.assign(new Error("Машина не найдена."), { status: 404 });
   }
-  await sql(
-    `insert into garage_photos (user_id, car_id, jpeg, updated_at)
-     values ($1, $2, $3, now())
-     on conflict (user_id, car_id) do update set jpeg = excluded.jpeg, updated_at = now()`,
-    [userId, carId, Buffer.from(jpeg)],
+  const id = photoId && PHOTO_ID_RE.test(photoId) ? photoId : crypto.randomUUID();
+  const existing = await sql("select 1 from garage_photos where user_id = $1 and car_id = $2 limit 1", [userId, carId]);
+  const orderRows = await sql(
+    "select coalesce(max(sort_order), -1) as max_order from garage_photos where user_id = $1 and car_id = $2",
+    [userId, carId],
   );
-  await sql("update garage_cars set has_photo = true where user_id = $1 and id = $2", [userId, carId]);
+  const sortOrder = Number(orderRows[0]?.max_order ?? -1) + 1;
+  await sql(
+    `insert into garage_photos (user_id, car_id, id, jpeg, sort_order, is_cover, updated_at)
+     values ($1, $2, $3, $4, $5, $6, now())`,
+    [userId, carId, id, Buffer.from(jpeg), sortOrder, existing.length === 0],
+  );
+  await refreshHasPhoto(userId, carId);
+  return { id, cover: existing.length === 0, sortOrder };
+};
+
+export const savePhoto = async (userId, carId, jpeg) => {
+  return addPhoto(userId, carId, jpeg);
 };
 
 export const loadPhoto = async (userId, carId) => {
-  const rows = await sql("select jpeg from garage_photos where user_id = $1 and car_id = $2", [userId, carId]);
+  const rows = await sql(
+    `select jpeg from garage_photos
+     where user_id = $1 and car_id = $2
+     order by is_cover desc, sort_order asc, updated_at asc
+     limit 1`,
+    [userId, carId],
+  );
   if (!rows[0]) return null;
-  const value = rows[0].jpeg;
-  return Buffer.isBuffer(value) ? value : Buffer.from(value);
+  return jpegBuffer(rows[0].jpeg);
+};
+
+export const loadPhotoById = async (userId, carId, photoId) => {
+  const rows = await sql("select jpeg from garage_photos where user_id = $1 and car_id = $2 and id = $3", [
+    userId,
+    carId,
+    photoId,
+  ]);
+  if (!rows[0]) return null;
+  return jpegBuffer(rows[0].jpeg);
+};
+
+export const setCoverPhoto = async (userId, carId, photoId) => {
+  const rows = await sql("select 1 from garage_photos where user_id = $1 and car_id = $2 and id = $3", [
+    userId,
+    carId,
+    photoId,
+  ]);
+  if (!rows[0]) {
+    throw Object.assign(new Error("Фото не найдено."), { status: 404 });
+  }
+  await sql("update garage_photos set is_cover = false where user_id = $1 and car_id = $2", [userId, carId]);
+  await sql("update garage_photos set is_cover = true, updated_at = now() where user_id = $1 and car_id = $2 and id = $3", [
+    userId,
+    carId,
+    photoId,
+  ]);
+};
+
+export const deletePhotoById = async (userId, carId, photoId) => {
+  await sql("delete from garage_photos where user_id = $1 and car_id = $2 and id = $3", [userId, carId, photoId]);
+  await ensureCover(userId, carId);
+  await refreshHasPhoto(userId, carId);
 };
 
 export const deletePhoto = async (userId, carId) => {
   await sql("delete from garage_photos where user_id = $1 and car_id = $2", [userId, carId]);
-  await sql("update garage_cars set has_photo = false where user_id = $1 and id = $2", [userId, carId]);
+  await refreshHasPhoto(userId, carId);
 };

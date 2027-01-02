@@ -1,4 +1,5 @@
 import { useActionState, useState } from "react";
+import { navigate } from "../app/hash-route";
 import { useGarage } from "../app/garage-context";
 import { Field } from "../components/Field";
 import { SubmitButton } from "../components/SubmitButton";
@@ -7,11 +8,13 @@ const AccountPage = () => {
   const { profile, cars, apiAvailable, register, login, logout, saveName } = useGarage();
   const [mode, setMode] = useState<"login" | "register">("login");
   const [formError, setFormError] = useState("");
+  const [editingName, setEditingName] = useState(false);
 
   const [, saveNameAction] = useActionState(async (_previous: string, formData: FormData) => {
     try {
       await saveName(String(formData.get("name") ?? ""));
       setFormError("");
+      setEditingName(false);
       return "";
     } catch (error) {
       const message = error instanceof Error ? error.message : "Не получилось сохранить имя.";
@@ -25,8 +28,12 @@ const AccountPage = () => {
     const password = String(formData.get("password") ?? "");
     const name = String(formData.get("name") ?? "");
     try {
-      if (mode === "register") await register(email, password, name);
-      else await login(email, password);
+      if (mode === "register") {
+        await register(email, password, name);
+        navigate("#/");
+      } else {
+        await login(email, password);
+      }
       setFormError("");
       return "";
     } catch (error) {
@@ -63,12 +70,21 @@ const AccountPage = () => {
         </p>
       </div>
 
-      {profile.signedIn ? (
+      {profile.signedIn && !editingName ? (
+        <button className="ghost-btn" type="button" onClick={() => setEditingName(true)}>
+          Изменить имя
+        </button>
+      ) : null}
+
+      {profile.signedIn && editingName ? (
         <form className="stack" action={saveNameAction}>
           <Field label="Имя">
             <input name="name" defaultValue={profile.name} />
           </Field>
-          <SubmitButton>Сохранить имя</SubmitButton>
+          <SubmitButton>Сохранить</SubmitButton>
+          <button className="ghost-btn" type="button" onClick={() => setEditingName(false)}>
+            Отмена
+          </button>
         </form>
       ) : null}
 

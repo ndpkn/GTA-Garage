@@ -1,4 +1,4 @@
-import type { GarageCar, SourcedField, Vehicle, VehicleStats } from "../types";
+import type { GarageCar, GarageStats, SourcedField, Vehicle, VehicleStats } from "../types";
 import type { GtaTownEntry } from "./gtatown";
 
 export type VehicleView = {
@@ -69,28 +69,88 @@ export const viewFromVehicle = (vehicle: Vehicle, town?: GtaTownEntry): VehicleV
   };
 };
 
+const vehicleFromGarageCar = (car: GarageCar): Vehicle => {
+  return {
+    id: car.catalogId,
+    name: car.name,
+    model: car.model,
+    manufacturer: car.manufacturer,
+    manufacturerUncertain: car.manufacturerUncertain,
+    year: car.year,
+    class: "",
+    classRu: car.classRu,
+    aliases: [],
+    stats: car.stats,
+    seats: car.seats,
+    tracker: car.tracker,
+    sellValue: car.sellValue,
+    registerCost: car.registerCost,
+    sources: [],
+  };
+};
+
+const preferCarField = (carField: SourcedField, fallback: SourcedField): SourcedField => {
+  if (carField.sources.includes("Гараж") || carField.value != null) return carField;
+  return fallback;
+};
+
+const extraField = (field: SourcedField | undefined): SourcedField | null => {
+  if (!field) return null;
+  if (field.sources.includes("Гараж") || field.value != null) return field;
+  return null;
+};
+
+const preferExtraNumber = (field: SourcedField | undefined, fallback: number | null): number | null => {
+  const owned = extraField(field);
+  return owned ? owned.value : fallback;
+};
+
+const preferExtraText = (owned: boolean, value: string | null | undefined, fallback: string | null): string | null => {
+  if (owned) return value ?? null;
+  return fallback;
+};
+
+export const sourcedNumber = (value: number | null): SourcedField => {
+  return { value, uncertain: false, sources: ["Гараж"] };
+};
+
+export const garageStatsFromView = (view: VehicleView): GarageStats => {
+  return {
+    ...view.stats,
+    topSpeedMph: sourcedNumber(view.topSpeedMph),
+    drivetrain: view.drivetrain,
+    price: sourcedNumber(view.price),
+    realLife: view.realLife,
+  };
+};
+
 export const viewFromGarageCar = (car: GarageCar, catalog: Vehicle | null, town?: GtaTownEntry): VehicleView => {
-  if (catalog) return viewFromVehicle(catalog, town);
-  return viewFromVehicle(
-    {
-      id: car.catalogId,
-      name: car.name,
-      model: car.model,
-      manufacturer: car.manufacturer,
-      manufacturerUncertain: car.manufacturerUncertain,
-      year: car.year,
-      class: "",
-      classRu: car.classRu,
-      aliases: [],
-      stats: car.stats,
-      seats: car.seats,
-      tracker: car.tracker,
-      sellValue: car.sellValue,
-      registerCost: car.registerCost,
-      sources: [],
-    },
-    town,
+  const catalogView = viewFromVehicle(catalog ?? vehicleFromGarageCar(car), town);
+  const extrasOwned = Boolean(
+    car.stats.topSpeedMph ||
+      car.stats.price ||
+      car.stats.drivetrain !== undefined ||
+      car.stats.realLife !== undefined,
   );
+
+  return {
+    ...catalogView,
+    stats: {
+      speed: preferCarField(car.stats.speed, catalogView.stats.speed),
+      acceleration: preferCarField(car.stats.acceleration, catalogView.stats.acceleration),
+      handling: preferCarField(car.stats.handling, catalogView.stats.handling),
+      offroad: preferCarField(car.stats.offroad, catalogView.stats.offroad),
+      strength: preferCarField(car.stats.strength, catalogView.stats.strength),
+    },
+    seats: preferCarField(car.seats, catalogView.seats),
+    tracker: preferCarField(car.tracker, catalogView.tracker),
+    sellValue: preferCarField(car.sellValue, catalogView.sellValue),
+    registerCost: preferCarField(car.registerCost, catalogView.registerCost),
+    topSpeedMph: preferExtraNumber(car.stats.topSpeedMph, catalogView.topSpeedMph),
+    drivetrain: preferExtraText(extrasOwned, car.stats.drivetrain, catalogView.drivetrain),
+    price: preferExtraNumber(car.stats.price, catalogView.price),
+    realLife: preferExtraText(extrasOwned, car.stats.realLife, catalogView.realLife),
+  };
 };
 
 export const drivetrainLabel = (value: string | null): string | null => {
@@ -98,4 +158,11 @@ export const drivetrainLabel = (value: string | null): string | null => {
   if (value === "FWD") return "передний";
   if (value === "RWD") return "задний";
   return value;
+};
+
+export const parseOptionalNumber = (raw: string): number | null => {
+  const trimmed = raw.trim().replace(",", ".");
+  if (!trimmed) return null;
+  const value = Number(trimmed);
+  return Number.isFinite(value) ? value : null;
 };

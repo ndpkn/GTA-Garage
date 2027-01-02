@@ -31,6 +31,25 @@ export const searchVehicles = (query: string): Vehicle[] => {
   return vehicles.filter((vehicle) => haystack(vehicle).includes(needle));
 };
 
+export const catalogClasses = (): string[] => {
+  const seen = new Set<string>();
+  const classes: string[] = [];
+  for (const vehicle of vehicles) {
+    if (seen.has(vehicle.classRu)) continue;
+    seen.add(vehicle.classRu);
+    classes.push(vehicle.classRu);
+  }
+  return classes;
+};
+
+export const catalogManufacturers = (): string[] => {
+  const seen = new Set<string>();
+  for (const vehicle of vehicles) {
+    if (vehicle.manufacturer) seen.add(vehicle.manufacturer);
+  }
+  return [...seen].sort((left, right) => left.localeCompare(right, "ru"));
+};
+
 export const matchFromText = (text: string): TextMatch[] => {
   const normalized = normalize(text);
   if (!normalized) return [];
