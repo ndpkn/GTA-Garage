@@ -17,7 +17,14 @@ import {
   type AuthUser,
 } from "../lib/api";
 import { deleteCloudCar, loadCloudCars, saveCloudCar } from "../lib/cloud-store";
-import { deleteLocalPhoto, deletePhoto, listLocalPhotoIds, loadLocalPhoto, savePhoto } from "../lib/photos";
+import {
+  addPhoto,
+  deleteLocalPhoto,
+  deletePhoto,
+  listLocalPhotoIds,
+  listLocalPhotos,
+  setCoverPhoto,
+} from "../lib/photos";
 import { clearLocalGarage, loadCars, loadProfile, saveCars, saveProfile } from "../lib/storage";
 import { setStoreMode } from "../lib/store-mode";
 import type { GarageCar, Profile } from "../types";
@@ -60,13 +67,23 @@ const importLocalGarage = async (): Promise<void> => {
   if (localCars.length === 0) return;
 
   for (const car of localCars) {
-    await saveCloudCar(car);
-    const photo = await loadLocalPhoto(car.id);
-    if (photo) await savePhoto(car.id, photo);
+    const photos = await listLocalPhotos(car.id);
+    await saveCloudCar({ ...car, hasPhoto: photos.length > 0 || Boolean(car.hasPhoto) });
+    let coverId = "";
+    for (const photo of photos) {
+      const saved = await addPhoto(car.id, photo.blob);
+      if (photo.cover) coverId = saved.id;
+    }
+    if (coverId) await setCoverPhoto(car.id, coverId);
   }
 
   const leftover = await listLocalPhotoIds();
-  await Promise.all(leftover.map((id) => deleteLocalPhoto(id)));
+  await Promise.all(
+    leftover.map((key) => {
+      const carId = key.includes(":") ? key.slice(0, key.indexOf(":")) : key;
+      return deleteLocalPhoto(carId);
+    }),
+  );
   clearLocalGarage();
 };
 

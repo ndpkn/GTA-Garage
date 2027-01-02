@@ -14,13 +14,19 @@ import {
   verifyPassword,
 } from "./auth.mjs";
 import {
+  addPhoto,
   assertCarId,
+  assertPhotoId,
   deleteCar,
   deletePhoto,
+  deletePhotoById,
   listCars,
+  listPhotos,
   loadPhoto,
+  loadPhotoById,
   parseCar,
   savePhoto,
+  setCoverPhoto,
   upsertCar,
 } from "./garage.mjs";
 import { errorResponse, isSafeMutation, json, readJson, readPhoto } from "./http.mjs";
@@ -140,6 +146,54 @@ export async function handleApi(request) {
       assertCarId(carMatch.id);
       await deleteCar(user.id, carMatch.id);
       return json({ ok: true });
+    }
+
+    const carPhotosMatch = match(pathname, "/api/garage/:id/photos");
+    if (carPhotosMatch && method === "GET") {
+      const user = await requireUser(request);
+      assertCarId(carPhotosMatch.id);
+      return json({ photos: await listPhotos(user.id, carPhotosMatch.id) });
+    }
+
+    if (carPhotosMatch && method === "POST") {
+      const user = await requireUser(request);
+      assertCarId(carPhotosMatch.id);
+      const jpeg = await readPhoto(request);
+      if (jpeg.byteLength < 24) return errorResponse("Пустое фото.", 400);
+      return json({ photo: await addPhoto(user.id, carPhotosMatch.id, jpeg) });
+    }
+
+    const carPhotoMatch = match(pathname, "/api/garage/:id/photos/:photoId");
+    if (carPhotoMatch && method === "PATCH") {
+      const user = await requireUser(request);
+      assertCarId(carPhotoMatch.id);
+      assertPhotoId(carPhotoMatch.photoId);
+      await setCoverPhoto(user.id, carPhotoMatch.id, carPhotoMatch.photoId);
+      return json({ ok: true });
+    }
+
+    if (carPhotoMatch && method === "DELETE") {
+      const user = await requireUser(request);
+      assertCarId(carPhotoMatch.id);
+      assertPhotoId(carPhotoMatch.photoId);
+      await deletePhotoById(user.id, carPhotoMatch.id, carPhotoMatch.photoId);
+      return json({ ok: true });
+    }
+
+    const photoItemMatch = match(pathname, "/api/photos/:id/:photoId");
+    if (photoItemMatch && method === "GET") {
+      const user = await requireUser(request);
+      assertCarId(photoItemMatch.id);
+      assertPhotoId(photoItemMatch.photoId);
+      const jpeg = await loadPhotoById(user.id, photoItemMatch.id, photoItemMatch.photoId);
+      if (!jpeg) return errorResponse("Фото не найдено.", 404);
+      return new Response(jpeg, {
+        status: 200,
+        headers: {
+          "content-type": "image/jpeg",
+          "cache-control": "private, no-store",
+        },
+      });
     }
 
     const photoMatch = match(pathname, "/api/photos/:id");

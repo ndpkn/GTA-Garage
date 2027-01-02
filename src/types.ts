@@ -18,6 +18,13 @@ export type VehicleStats = {
   strength: SourcedField;
 };
 
+export type GarageStats = VehicleStats & {
+  topSpeedMph?: SourcedField;
+  drivetrain?: string | null;
+  price?: SourcedField;
+  realLife?: string | null;
+};
+
 export type Vehicle = {
   id: string;
   name: string;
@@ -62,7 +69,7 @@ export type GarageCar = {
   location: string;
   notes: string;
   condition: CarCondition;
-  stats: VehicleStats;
+  stats: GarageStats;
   seats: SourcedField;
   tracker: SourcedField;
   sellValue: SourcedField;
@@ -89,5 +96,6 @@ export type Route =
   | { name: "garage" }
   | { name: "scan" }
   | { name: "catalog" }
+  | { name: "catalogVehicle"; id: string }
   | { name: "account" }
   | { name: "car"; id: string };

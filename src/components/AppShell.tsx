@@ -11,6 +11,7 @@ type AppShellProps = {
 
 export const AppShell = ({ route, profile, children }: AppShellProps) => {
   const garageActive = route.name === "garage" || route.name === "car";
+  const catalogActive = route.name === "catalog" || route.name === "catalogVehicle";
   const { ready, syncError, clearSyncError } = useGarage();
 
   return (
@@ -18,7 +19,7 @@ export const AppShell = ({ route, profile, children }: AppShellProps) => {
       <title>{documentTitle(route)}</title>
       <header className="topbar">
         <div>
-          <p className="eyebrow">Leonida garage</p>
+          <p className="eyebrow">GTA VI Garage</p>
           <h1>{routeTitle(route)}</h1>
         </div>
         <a className="profile-chip" href="#/account">
@@ -44,7 +45,7 @@ export const AppShell = ({ route, profile, children }: AppShellProps) => {
         <a className={route.name === "scan" ? "active scan-tab" : "scan-tab"} href="#/scan">
           Скан
         </a>
-        <a className={route.name === "catalog" ? "active" : ""} href="#/catalog">
+        <a className={catalogActive ? "active" : ""} href="#/catalog">
           Каталог
         </a>
         <a className={route.name === "account" ? "active" : ""} href="#/account">

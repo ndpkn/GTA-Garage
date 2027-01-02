@@ -20,7 +20,7 @@ export const GarageCarCard = ({ car, townUrl }: GarageCarCardProps) => {
       <CarCard
         classRu={car.classRu}
         title={car.nickname || car.name}
-        subtitle={`${car.name}${car.plate ? ` · ${car.plate}` : ""}`}
+        subtitle={car.name}
         imageSrc={imageSrc}
         imageAlt={car.nickname || car.name}
         href={carHash(car.id)}
