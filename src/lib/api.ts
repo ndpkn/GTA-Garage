@@ -7,9 +7,27 @@ export class ApiError extends Error {
   }
 }
 
+const UNEXPECTED_RESPONSE = "Сервер вернул неожиданный ответ. Обновите страницу и попробуйте ещё раз.";
+
+const isJsonResponse = (response: Response): boolean => {
+  return (response.headers.get("content-type") ?? "").includes("application/json");
+};
+
+const readJsonBody = async (response: Response): Promise<unknown> => {
+  const text = await response.text();
+  if (!isJsonResponse(response)) {
+    throw new ApiError(UNEXPECTED_RESPONSE, response.status);
+  }
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    throw new ApiError(UNEXPECTED_RESPONSE, response.status);
+  }
+};
+
 const parseError = async (response: Response): Promise<string> => {
   try {
-    const body: unknown = await response.json();
+    const body = await readJsonBody(response);
     if (typeof body === "object" && body !== null && "error" in body && typeof body.error === "string") {
       return body.error;
     }
@@ -42,7 +60,7 @@ export const apiFetch = async (path: string, init: RequestInit = {}): Promise<Re
 
 export const apiJson = async <T>(path: string, init: RequestInit = {}): Promise<T> => {
   const response = await apiFetch(path, init);
-  return (await response.json()) as T;
+  return (await readJsonBody(response)) as T;
 };
 
 export type AuthUser = {
@@ -54,7 +72,9 @@ export type AuthUser = {
 export const probeApi = async (): Promise<boolean> => {
   try {
     const response = await fetch("/api/health", { credentials: "include" });
-    return response.ok;
+    if (!response.ok || !isJsonResponse(response)) return false;
+    const body = (await response.json()) as { ok?: unknown };
+    return body.ok === true;
   } catch {
     return false;
   }

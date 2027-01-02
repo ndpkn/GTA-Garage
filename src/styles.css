@@ -296,6 +296,68 @@ h2 {
   gap: 10px;
 }
 
+.photo-hero-btn {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
+}
+
+.photo-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  padding: calc(18px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom));
+  background: #07040a;
+}
+
+.photo-lightbox-stage {
+  width: min(100%, 920px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.photo-lightbox-stage img {
+  width: 100%;
+  max-height: calc(100dvh - 120px);
+  object-fit: contain;
+  border-radius: 16px;
+  background: #07040a;
+}
+
+.photo-lightbox-caption {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.photo-lightbox-close {
+  position: absolute;
+  top: calc(14px + env(safe-area-inset-top));
+  right: 14px;
+}
+
+.photo-lightbox-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.photo-lightbox-nav.prev {
+  left: 12px;
+}
+
+.photo-lightbox-nav.next {
+  right: 12px;
+}
+
 .photo-thumbs {
   display: flex;
   gap: 8px;
@@ -428,6 +490,22 @@ h2 {
   padding: 12px 14px;
 }
 
+.password-field {
+  position: relative;
+  display: block;
+}
+
+.password-field input {
+  padding-right: 52px;
+}
+
+.password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  transform: translateY(-50%);
+}
+
 .dropzone {
   position: relative;
   min-height: 220px;
@@ -514,6 +592,10 @@ h2 {
 .sync-error {
   margin-bottom: 12px;
   color: var(--gold);
+}
+
+.status.form-error {
+  color: #ff5d6c;
 }
 
 .text-btn {

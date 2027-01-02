@@ -7,6 +7,7 @@ import { PhotoGallery } from "../components/PhotoGallery";
 import { SubmitButton } from "../components/SubmitButton";
 import { TownStatus } from "../components/TownStatus";
 import { VehicleStatsCard, type EditableStats } from "../components/VehicleStatsCard";
+import { useGaragePhoto } from "../hooks/useGaragePhoto";
 import { useHashRoute } from "../hooks/useHashRoute";
 import { getVehicle } from "../lib/catalog";
 import { getVehicleImage } from "../lib/images";
@@ -24,6 +25,7 @@ const CarPage = () => {
   const town = draft ? byCatalogId[draft.catalogId] : undefined;
   const catalog = draft ? getVehicle(draft.catalogId) : null;
   const view = draft ? viewFromGarageCar(draft, catalog, town) : null;
+  const initialSrc = useGaragePhoto(draft?.id, Boolean(draft?.hasPhoto));
 
   const [, saveAction] = useActionState(async () => {
     if (!draft) return false;
@@ -73,6 +75,8 @@ const CarPage = () => {
           carId={draft.id}
           fallbackSrc={stock?.src}
           alt={draft.nickname || draft.name}
+          hasPhoto={Boolean(draft.hasPhoto)}
+          initialSrc={initialSrc}
           onHasPhotoChange={saveHasPhoto}
         />
         <p className="eyebrow">{draft.classRu}</p>

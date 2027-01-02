@@ -2,6 +2,7 @@ import { useActionState, useState } from "react";
 import { navigate } from "../app/hash-route";
 import { useGarage } from "../app/garage-context";
 import { Field } from "../components/Field";
+import { PasswordField } from "../components/PasswordField";
 import { SubmitButton } from "../components/SubmitButton";
 
 const AccountPage = () => {
@@ -9,6 +10,9 @@ const AccountPage = () => {
   const [mode, setMode] = useState<"login" | "register">("login");
   const [formError, setFormError] = useState("");
   const [editingName, setEditingName] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [registerName, setRegisterName] = useState("");
 
   const [, saveNameAction] = useActionState(async (_previous: string, formData: FormData) => {
     try {
@@ -24,15 +28,18 @@ const AccountPage = () => {
   }, "");
 
   const [, authAction] = useActionState(async (_previous: string, formData: FormData) => {
-    const email = String(formData.get("email") ?? "");
-    const password = String(formData.get("password") ?? "");
-    const name = String(formData.get("name") ?? "");
+    const nextEmail = String(formData.get("email") ?? email);
+    const nextPassword = String(formData.get("password") ?? password);
+    const nextName = String(formData.get("name") ?? registerName);
+    setEmail(nextEmail);
+    setPassword(nextPassword);
+    setRegisterName(nextName);
     try {
       if (mode === "register") {
-        await register(email, password, name);
+        await register(nextEmail, nextPassword, nextName);
         navigate("#/");
       } else {
-        await login(email, password);
+        await login(nextEmail, nextPassword);
       }
       setFormError("");
       return "";
@@ -118,21 +125,33 @@ const AccountPage = () => {
           <form className="stack" action={authAction}>
             {mode === "register" ? (
               <Field label="Имя">
-                <input name="name" autoComplete="name" defaultValue="" />
+                <input
+                  name="name"
+                  autoComplete="name"
+                  value={registerName}
+                  onChange={(event) => setRegisterName(event.target.value)}
+                />
               </Field>
             ) : null}
             <Field label="Email">
-              <input name="email" type="email" autoComplete="email" required />
-            </Field>
-            <Field label="Пароль">
               <input
-                name="password"
-                type="password"
-                autoComplete={mode === "register" ? "new-password" : "current-password"}
-                minLength={8}
+                name="email"
+                type="email"
+                autoComplete="email"
                 required
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
               />
             </Field>
+            <PasswordField
+              label="Пароль"
+              name="password"
+              autoComplete={mode === "register" ? "new-password" : "current-password"}
+              minLength={8}
+              required
+              value={password}
+              onChange={setPassword}
+            />
             <SubmitButton>{mode === "register" ? "Создать аккаунт" : "Войти"}</SubmitButton>
           </form>
         </>
@@ -147,7 +166,11 @@ const AccountPage = () => {
         </form>
       ) : null}
 
-      {formError ? <p className="status">{formError}</p> : null}
+      {formError ? (
+        <p className="status form-error" role="alert">
+          {formError}
+        </p>
+      ) : null}
 
       <aside className="hint">
         Каталог: GTA 6 Wiki, GTA Wiki, GTA Atlas (CC BY-SA 4.0), Timesaver.gg (CC BY 4.0) и таблица
