@@ -267,7 +267,6 @@ h2 {
 .icon-btn.active {
   color: #160812;
   background: linear-gradient(90deg, var(--cyan), var(--pink));
-  border-color: transparent;
 }
 
 .filter-panel {
@@ -350,7 +349,7 @@ h2 {
 
 .tag {
   flex: 0 0 auto;
-  border: 1px solid var(--line);
+  border: 0;
   border-radius: 999px;
   padding: 8px 12px;
   color: var(--muted);
@@ -362,7 +361,6 @@ h2 {
 .tag.active {
   color: #160812;
   background: linear-gradient(90deg, var(--cyan), var(--pink));
-  border-color: transparent;
 }
 
 .stats-card {
@@ -379,7 +377,7 @@ h2 {
 .icon-btn {
   width: 36px;
   height: 36px;
-  border: 1px solid var(--line);
+  border: 0;
   border-radius: 12px;
   color: var(--muted);
   background: rgba(255, 255, 255, 0.04);
